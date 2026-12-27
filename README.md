@@ -28,7 +28,8 @@ Runs comfortably on Cloudflare Workers' free tier (100,000 requests/day) with ze
 - Serves only a tiny (~1 KB) Apple OTA `manifest.plist` over Cloudflare's auto-renewed HTTPS.
 - Points `software-package` strictly to the on-device loopback HTTP server (`http://127.0.0.1:<port>/app.ipa`, `http://localhost:<port>/app.ipa`, or `http://[::1]:<port>/app.ipa`, port `1024–65535`).
 - Your `.ipa` never leaves the iPhone — zero R2 storage, zero upload bandwidth, zero shared TLS private keys, and zero expiry.
-- Rejects non-loopback hosts, embedded credentials, privileged/missing ports, fragments, non-HTTPS `iconUrl`, and XML 1.0 control characters to prevent open-plist abuse.
+- Optional `iconUrl` (up to 1,024 characters) supplies both `display-image` and `full-size-image`. Use HTTPS or loopback HTTP, for example `http://127.0.0.1:8787/session/icon.png`. The Worker includes the URL in the manifest without fetching the image.
+- HTTP icons require the literal host `127.0.0.1`, `localhost` or `[::1]`, an explicit port in `1024–65535` and a path starting with `/`. Non-loopback HTTP, missing or privileged ports, fragments and control characters (including those illegal in XML 1.0) are rejected. Neither HTTPS nor HTTP icons may include embedded credentials.
 
 ## Endpoints
 
@@ -36,7 +37,7 @@ Runs comfortably on Cloudflare Workers' free tier (100,000 requests/day) with ze
 | --- | --- | --- |
 | `GET` / `HEAD` | `/` | Service metadata & available endpoints |
 | `GET` / `HEAD` | `/health` | Health check (`ok`, `service`, `mode`, `version`) |
-| `GET` / `HEAD` | `/manifest.plist` | Generates XML `manifest.plist` from query params: `url`, `bundleId`, `title`, optional `version`, optional HTTPS `iconUrl` |
+| `GET` / `HEAD` | `/manifest.plist` | Generates XML `manifest.plist` from `url`, `bundleId`, `title`, optional `version` and optional `iconUrl` (HTTPS or loopback HTTP) |
 
 ## Test Locally
 

@@ -28,7 +28,8 @@
 - 通过 Cloudflare 自动续签的 HTTPS 仅返回一个约 1 KB 的 Apple OTA `manifest.plist`。
 - `software-package` 严格指向 iPhone 本机回环 HTTP 服务（`http://127.0.0.1:<port>/app.ipa`、`http://localhost:<port>/app.ipa` 或 `http://[::1]:<port>/app.ipa`，端口 `1024–65535`）。
 - `.ipa` 安装包全程不离开手机：零 R2 存储、零上传带宽、零共享 TLS 私钥、零过期风险。
-- 严格拦截非回环地址、内嵌账号密码、特权/缺失端口、URL fragment、非 HTTPS `iconUrl` 及 XML 1.0 非法控制符，防止被滥用为开放清单服务。
+- 可选参数 `iconUrl`（最多 1024 个字符）同时用于 `display-image` 和 `full-size-image`。可使用 HTTPS 或本机回环 HTTP，例如 `http://127.0.0.1:8787/session/icon.png`。Worker 只将地址写入清单，不拉取图标。
+- HTTP 图标地址的主机仅限 `127.0.0.1`、`localhost` 或 `[::1]`，必须显式指定 `1024–65535` 范围内的端口，路径须以 `/` 开头。拒绝非回环 HTTP、缺失端口、特权端口、URL 片段（fragment）及控制字符（含 XML 1.0 非法控制符）。HTTPS 和 HTTP 图标地址均不得内嵌凭据。
 
 ## 接口列表
 
@@ -36,7 +37,7 @@
 | --- | --- | --- |
 | `GET` / `HEAD` | `/` | 服务元信息与可用端点列表 |
 | `GET` / `HEAD` | `/health` | 健康检查（`ok`、`service`、`mode`、`version`） |
-| `GET` / `HEAD` | `/manifest.plist` | 根据 `url`、`bundleId`、`title`、可选 `version`、可选 HTTPS `iconUrl` 生成 XML `manifest.plist` |
+| `GET` / `HEAD` | `/manifest.plist` | 根据 `url`、`bundleId`、`title`、可选的 `version` 和 `iconUrl`（HTTPS 或本机回环 HTTP）生成 XML `manifest.plist` |
 
 ## 本地测试
 
