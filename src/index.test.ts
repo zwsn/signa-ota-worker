@@ -100,7 +100,7 @@ describe("signa-ota-worker (Mode 1 stateless manifest)", () => {
     expect(xml).toContain("<string>Signa &lt;Test&gt; &amp; &quot;App&quot; &apos;1&apos;</string>");
   });
 
-  test("supports optional https iconUrl and rejects http iconUrl", async () => {
+  test("supports optional https iconUrl and rejects external http iconUrl", async () => {
     const okRes = handleRequest(
       manifestRequest({
         url: "http://127.0.0.1:8787/app.ipa",
@@ -124,6 +124,37 @@ describe("signa-ota-worker (Mode 1 stateless manifest)", () => {
       }),
     );
     expect(badRes.status).toBe(400);
+  });
+
+  test("accepts explicit loopback icon URLs and escapes both image assets", async () => {
+    const params = { url: "http://127.0.0.1:8787/app.ipa", bundleId: "app.signa.icon", title: "Demo" };
+    const prefix = "http://localhost:8787/";
+    for (const iconUrl of [
+      "http://127.0.0.1:1024/session/icon.png?x=1&y=2",
+      "http://localhost:8787/session/icon.png",
+      "http://[::1]:65535/session/icon.png",
+      prefix.padEnd(1024, "a"),
+    ]) {
+      const res = handleRequest(manifestRequest({ ...params, iconUrl }));
+      expect(res.status).toBe(200);
+      const xml = await res.text();
+      expect(xml.split("<string>" + iconUrl.replaceAll("&", "&amp;") + "</string>").length - 1).toBe(2);
+    }
+  });
+
+  test("rejects invalid loopback icon authorities, paths, ports and lengths", () => {
+    const params = { url: "http://127.0.0.1:8787/app.ipa", bundleId: "app.signa.icon", title: "Demo" };
+    for (const iconUrl of [
+      "http://127.0.0.2:8787/icon.png", "http://127.1:8787/icon.png",
+      "http://localhost.example:8787/icon.png", "http://[::2]:8787/icon.png",
+      "http://localhost/icon.png", "http://localhost:1023/icon.png", "http://localhost:65536/icon.png",
+      "http://u:p@localhost:8787/icon.png", "http://@localhost:8787/icon.png",
+      "http://localhost:8787", "http://localhost:8787/icon.png#frag", "http://localhost:8787/icon.png#",
+      "http://localhost:8787/i\ncon.png", "http://localhost:8787/i%0Dcon.png",
+      "http://localhost:8787/".padEnd(1025, "a"), "ftp://localhost:8787/icon.png",
+    ]) {
+      expect(handleRequest(manifestRequest({ ...params, iconUrl })).status).toBe(400);
+    }
   });
 
   test("rejects non-loopback, invalid scheme, missing/privileged port, credentials, and bad metadata", () => {

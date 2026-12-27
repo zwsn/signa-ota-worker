@@ -123,6 +123,16 @@ function validateOptionalIconUrl(raw: string | null): { ok: true; value: string 
   if (raw.length > MAX_ICON_URL_LENGTH) {
     return { ok: false, error: "iconUrl exceeds maximum length" };
   }
+  if (/^http:/i.test(raw)) {
+    // URL normalizes shorthand IPs, empty credentials, missing paths and empty fragments.
+    // Require the literal loopback authority too, as the native manifest builder does.
+    if (!/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):[0-9]+\//i.test(raw) ||
+        /#|%(?:[01][0-9a-f]|7f)/i.test(raw)) {
+      return { ok: false, error: "Invalid loopback iconUrl" };
+    }
+    const loopback = validateLoopbackPackageUrl(raw);
+    return loopback.ok ? loopback : { ok: false, error: "Invalid loopback iconUrl" };
+  }
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -130,7 +140,7 @@ function validateOptionalIconUrl(raw: string | null): { ok: true; value: string 
     return { ok: false, error: "Invalid iconUrl format" };
   }
   if (parsed.protocol !== "https:") {
-    return { ok: false, error: "iconUrl must use https: scheme" };
+    return { ok: false, error: "iconUrl must use https or loopback http" };
   }
   if (parsed.username !== "" || parsed.password !== "") {
     return { ok: false, error: "iconUrl must not contain embedded credentials" };
